@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operation Jingle Leak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm, kid-friendly mystery; calm enough for a classroom projector
+   IDEA: a detective's case file from Santa's workshop, lit by a string of holiday lights (one bulb per clue)
+   PICTURE: the working query desk itself, with the light string as progress across the top
+   COLOUR and TYPE: pine green field, snow white cards, candy red accent, gold bulbs; Fredoka + Nunito, JetBrains Mono for Squnoflake
+   LAYOUT: header band with lights; case card left, database drawers + phrasebook right; stacks on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef5f1,#0a2219);--ink:light-dark(#10291f,#eef6f1);--soft:light-dark(#4b6358,#a9c3b6);
+--card:light-dark(#ffffff,#103327);--line:light-dark(#d3e2da,#21503e);
+--pine:#145a3f;--red:light-dark(#c8202f,#ff6271);--gold:#f2b134;
+--code:#0c2219;--codeink:#e9f7ef;--tip:light-dark(#fff6df,#2c2a14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+code,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{background:var(--pine);color:#fff;background-image:radial-gradient(#ffffff22 1.5px,transparent 2px),radial-gradient(#ffffff14 1px,transparent 1.5px);background-size:46px 46px,23px 23px;background-position:0 0,11px 17px}
+.top{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(34px,5vw,52px)}
+header p{margin:8px 0 0;color:#d6ecdf;max-width:60ch}
+.who{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px;color:#d6ecdf}
+.who input{font:16px Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid #ffffff55;background:#0d4630;color:#fff;width:220px;min-height:44px}
+.lights{max-width:1240px;margin:26px auto 0;position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.lights::before{content:"";position:absolute;left:0;right:0;top:9px;height:3px;background:#0b3324;border-radius:3px}
+.bulb{position:relative;background:none;border:0;padding:0 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:#cfe6d9;font:700 13px Nunito,sans-serif;min-height:44px}
+.bulb:disabled{cursor:default;opacity:.55}
+.bulb i{display:block;width:22px;height:30px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#3c6b58;border-top:7px solid #26493b;box-shadow:inset -4px -4px 0 #0003}
+.bulb.lit i{background:var(--c);box-shadow:inset -4px -4px 0 #0002,0 0 16px 4px var(--c)}
+.bulb.cur span{color:#fff;text-decoration:underline 3px var(--gold);text-underline-offset:4px}
+@media (prefers-reduced-motion:no-preference){.bulb.lit.pop i{animation:glow 1.2s ease-out}}
+@keyframes glow{0%{transform:scale(1.5);filter:brightness(1.6)}100%{transform:none}}
+main{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px)}
+.kicker{font-weight:800;color:var(--red);font-size:15px}
+#title{font-size:clamp(28px,3.6vw,40px);margin:6px 0 12px}
+.story{margin:0 0 16px;max-width:66ch}
+.note{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;margin:0 0 16px}
+.note h3{font-size:18px;margin-bottom:6px}
+.note p{margin:0 0 8px}
+.sample{display:block;background:var(--code);color:var(--codeink);padding:10px 12px;border-radius:10px;font-size:15px;white-space:pre-wrap}
+.tip{background:var(--tip);border-radius:12px;padding:12px 14px;margin:0 0 18px;font-size:16px}
+.tip b{color:var(--red)}
+label.l{display:block;font-weight:800;margin:0 0 6px}
+textarea{width:100%;min-height:96px;resize:vertical;background:var(--code);color:var(--codeink);border:3px solid transparent;border-radius:12px;padding:14px;font-size:16px;line-height:1.5}
+textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+button.b{font:700 16px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.go:disabled{opacity:.5;cursor:wait}
+.msg{margin:6px 0 0;font-weight:700}
+.msg.bad{color:var(--red)}
+.out{margin-top:10px;overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+.out:empty{display:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--pine);color:#fff;font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:500;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.ans{margin-top:22px;padding-top:18px;border-top:2px solid var(--line)}
+.ans form{display:flex;flex-wrap:wrap;gap:10px}
+.ans input{flex:1 1 220px;font:16px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.win{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--pine);color:#fff;font-weight:700}
+.win button{margin-top:10px;background:var(--gold);border-color:var(--gold);color:#10291f}
+.done{text-align:center;padding:10px 0}
+.done h2{font-size:clamp(32px,5vw,48px);margin:8px 0}
+.badge{display:inline-block;margin:14px 0;padding:16px 26px;border:4px double var(--gold);border-radius:16px;font:600 22px Fredoka,sans-serif}
+aside{display:grid;gap:20px}
+aside h2{font-size:22px;margin-bottom:4px}
+aside p.s{margin:0 0 10px;color:var(--soft);font-size:15px}
+.drawer{width:100%;text-align:left;display:block;margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
+.drawer[aria-pressed=true]{border:2px solid var(--red)}
+#peek .out{max-height:420px;overflow:auto}
+#peek table{font-size:13px}
+.drawer b{font-family:"JetBrains Mono",monospace;font-weight:500;font-size:15px;color:var(--red)}
+.drawer small{display:block;color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+dl{margin:0}dt{font-family:"JetBrains Mono",monospace;color:var(--red);font-size:15px;margin-top:10px}dd{margin:2px 0 0;font-size:15px}
+.locked{color:var(--soft);font-size:14px;margin-top:10px}
+footer .card{max-width:1240px;margin:0 auto}
+details summary{cursor:pointer;font:600 20px Fredoka,sans-serif;min-height:44px;display:flex;align-items:center}
+.key td:nth-child(2){font-family:"JetBrains Mono",monospace;font-size:13px}
+.load{color:var(--soft);font-weight:700}
+.scene{margin:0 0 14px;max-width:66ch}
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:6px 0 20px}
+.cast div{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);font-size:16px}
+.cast b{display:block;font-family:Fredoka,sans-serif;font-weight:600;font-size:19px}
+.brief h3{font-size:22px;margin:20px 0 8px}
+ol.how{margin:0 0 20px;padding-left:1.3em}ol.how li{margin:6px 0}
+.big{font-size:18px;padding:0 26px}
+@media(max-width:600px){table{font-size:13px}.lights span{font-size:11px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;font-weight:800}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>Operation Jingle Leak</h1>
+      <p>Santa's sleigh key is missing! The North Pole database admins only speak <b>Squnoflake</b>. Learn their language and follow the clues to the culprit.</p>
+    </div>
+    <label class="who">Detective name
+      <input id="who" autocomplete="off" placeholder="Type your name">
+    </label>
+  </div>
+  <div class="lights" id="lights" aria-label="Clue progress"></div>
+</header>
+
+<div class="band">
+<main>
+  <section class="card" id="case" aria-live="polite">
+    <p class="load" id="loading">Opening the workshop database…</p>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Database drawers</h2>
+      <p class="s">Tap a drawer to peek at everything inside it.</p>
+      <div id="drawers"></div>
+      <div id="peek"></div>
+    </div>
+    <div class="card">
+      <h2>Squnoflake phrasebook</h2>
+      <p class="s">New words appear here as you learn them.</p>
+      <dl id="phrases"></dl>
+      <p class="locked" id="morewords"></p>
+    </div>
+  </aside>
+</main>
+</div>
+
+<footer class="band">
+  <div class="card">
+    <details>
+      <summary>Teacher notes and answer key</summary>
+      <p>Students don't need an account or any installs. Everything runs in the browser, and progress is saved on each device. There are 8 clues, which take about 25–40 minutes for first-timers. Each clue has a sample query (the admin's note), a fill-in-the-blank, a hint and a "Show me" button. Clue 8 asks students to write the query themselves.</p>
+      <div style="overflow-x:auto"><table class="key stack"><thead><tr><th>#</th><th>Query</th><th>Answer</th></tr></thead><tbody id="key"></tbody></table></div>
+      <p>Solution: Sprocket borrowed Tinsel's badge from the hook, went into the Vault at 23:58, and hid the key in Blitzen's stall. Sprocket did it so Santa wouldn't leave before his surprise party. Red herrings: Jingle and Holly both mentioned the badge, but neither went near the Toy Shop that night. Extra exploration for fast finishers: the cocoa_log table shows Jingle and Holly were on cocoa breaks at 23:58.</p>
+      <p><button class="b" id="reset" type="button">Restart the whole case on this device</button></p>
+    </details>
+  </div>
+</footer>
+
+<script>
+{
+const DATA=`CREATE TABLE elves (id INTEGER, name TEXT, workshop TEXT, job TEXT, notes TEXT);
+INSERT INTO elves VALUES
+(1,'Pepper','Head Office','Head Elf','In charge of the whole workshop'),
+(2,'Tinsel','Toy Shop','Toy Tester','On vacation at Candy Cane Beach since Dec 20'),
+(3,'Jingle','Wrapping Room','Bow Maker','Makes the fanciest bows'),
+(4,'Sprocket','Toy Shop','Inventor','Always building something new'),
+(5,'Holly','Kitchen','Cookie Baker','Bakes 900 cookies a day'),
+(6,'Snowflake','Mail Room','Letter Sorter','Reads every letter to Santa'),
+(7,'Twinkle','Stables','Reindeer Feeder','Knows every reindeer by name'),
+(8,'Buttons','Wrapping Room','Tape Expert','Has never lost a roll of tape'),
+(9,'Ginger','Kitchen','Cocoa Maker','Runs the cocoa stand'),
+(10,'Nutmeg','Toy Shop','Painter','Paints toy trains'),
+(11,'Frost','Database Office','Squnoflake Admin','Speaks fluent Squnoflake'),
+(12,'Sugarplum','Stables','Harness Fixer','Fixes sleigh bells');
+
+CREATE TABLE badge_swipes (id INTEGER, elf_name TEXT, door TEXT, swipe_time TEXT);
+INSERT INTO badge_swipes VALUES
+(1,'Snowflake','Mail Room','08:15'),
+(2,'Nutmeg','Vault','19:10'),
+(3,'Twinkle','Stables','09:30'),
+(4,'Tinsel','Vault','23:58'),
+(5,'Jingle','Wrapping Room','10:05'),
+(6,'Pepper','Vault','08:00'),
+(7,'Holly','Kitchen','11:20'),
+(8,'Sprocket','Toy Shop','18:45'),
+(9,'Buttons','Wrapping Room','19:40'),
+(10,'Pepper','Vault','17:30'),
+(11,'Frost','Database Office','20:05'),
+(12,'Sugarplum','Stables','20:30'),
+(13,'Ginger','Kitchen','21:00'),
+(14,'Jingle','Wrapping Room','22:10'),
+(15,'Holly','Kitchen','23:25'),
+(16,'Sprocket','Toy Shop','23:40');
+
+CREATE TABLE messages (id INTEGER, sender TEXT, recipient TEXT, body TEXT);
+INSERT INTO messages VALUES
+(1,'Pepper','All Elves','URGENT! Santa''s sleigh key is missing from the Vault! Detectives, find out who went into the Vault last night.'),
+(2,'Holly','Ginger','Can you save me some cocoa tonight?'),
+(3,'Jingle','Tinsel','Hey Tinsel, can I borrow your badge? I left my scissors in the Toy Shop.'),
+(4,'Tinsel','Jingle','Sorry, I am on vacation! My badge is hanging on the hook by the Toy Shop door.'),
+(5,'Twinkle','Sugarplum','Blitzen ate all the carrots again.'),
+(6,'Sprocket','Nutmeg','I might need Tinsel''s badge tonight for my secret project.'),
+(7,'Snowflake','Pepper','The Mail Room is done for the night!'),
+(8,'Holly','Buttons','Tinsel''s badge is on the hook. Do not touch it, Buttons!'),
+(9,'Nutmeg','Sprocket','What secret project? Tell me!'),
+(10,'Sprocket','Nutmeg','I cannot tell you. It is a surprise for Santa.'),
+(11,'Buttons','Holly','I would never! I am busy with tape.'),
+(12,'Frost','All Elves','Reminder: the database only understands Squnoflake. End every sentence with a semicolon;');
+
+CREATE TABLE cocoa_log (id INTEGER, elf_name TEXT, cups INTEGER, break_start TEXT, break_end TEXT);
+INSERT INTO cocoa_log VALUES
+(1,'Pepper',1,'10:00','10:15'),
+(2,'Twinkle',2,'13:00','13:20'),
+(3,'Sprocket',1,'21:00','21:15'),
+(4,'Buttons',2,'21:30','21:45'),
+(5,'Snowflake',1,'22:00','22:20'),
+(6,'Frost',2,'23:05','23:20'),
+(7,'Jingle',3,'23:30','23:59'),
+(8,'Holly',4,'23:35','23:59');
+
+CREATE TABLE gift_orders (id INTEGER, toy TEXT, city TEXT, packed_by TEXT, ship_order INTEGER);
+INSERT INTO gift_orders VALUES
+(1,'Kite','Denver','Jingle',1),
+(2,'Robot','Tulsa','Sprocket',4),
+(3,'Puzzle','Miami','Buttons',1),
+(4,'Train set','Boston','Sprocket',1),
+(5,'Yo-yo','Paris','Jingle',2),
+(6,'Telescope','Nashville','Sprocket',7),
+(7,'Drum','Cairo','Buttons',2),
+(8,'Rocket','Ithaca','Sprocket',3),
+(9,'Sled','Oslo','Jingle',3),
+(10,'Art kit','Erie','Sprocket',6),
+(11,'Teddy bear','Tokyo','Buttons',3),
+(12,'Scooter','Lima','Sprocket',2),
+(13,'Board game','Austin','Buttons',4),
+(14,'Paint set','Zurich','Sprocket',5);
+
+CREATE TABLE reindeer (name TEXT, stall INTEGER, last_fed_by TEXT, notes TEXT);
+INSERT INTO reindeer VALUES
+('Dasher',1,'Twinkle','Fast as always'),
+('Dancer',2,'Twinkle','Practicing spins'),
+('Prancer',3,'Sugarplum','Needs new bells'),
+('Vixen',4,'Twinkle','Sleepy today'),
+('Comet',5,'Sugarplum','Ready to fly'),
+('Cupid',6,'Twinkle','Loves apples'),
+('Donner',7,'Sugarplum','Ready to fly'),
+('Blitzen',8,'Sprocket','Found under my hay: the sleigh key and a note. "Sorry, Santa! I hid your key so you would not leave before your surprise party at 6 PM. Love, Sprocket"');
+`;
+const STEPS=[
+{skill:'SELECT * FROM',title:'Read the alarm',
+ story:"It's Christmas Eve morning, and Santa's sleigh key is missing! Head Elf Pepper sent a message to every elf.",
+ from:'Frost, Squnoflake Admin',note:"Welcome, detective. To read the messages table, say this to the database:",sample:"SELECT * FROM messages;",
+ tip:"<b>SELECT</b> means \"show me.\" <b>*</b> means \"every column.\" <b>FROM messages</b> tells it which table to look in. End every sentence with a semicolon <b>;</b>",
+ starter:"SELECT * FROM messages;",hint:"It's already typed for you. Press Run!",solution:"SELECT * FROM messages;",
+ q:"Read message 1. Which room was the key taken from?",a:['vault','thevault'],win:"Right! It was the Vault. Next, let's check the door records."},
+{skill:'WHERE',title:'Who opened the Vault?',
+ story:"Every time an elf opens a door, their badge gets swiped, and every swipe is saved in the badge_swipes table.",
+ from:'Frost, Squnoflake Admin',note:"To see only the swipes at the Kitchen door, I would say:",sample:"SELECT * FROM badge_swipes WHERE door = 'Kitchen';",
+ tip:"<b>WHERE</b> keeps only the rows that match. Words go inside single quotes, and spelling counts: 'Vault' is not the same as 'vault'.",
+ starter:"SELECT * FROM badge_swipes WHERE door = '_____';",hint:"Change the blank to Vault. Keep the quotes!",solution:"SELECT * FROM badge_swipes WHERE door = 'Vault';",
+ q:"How many times was the Vault door opened?",a:['4','four'],win:"Four swipes! But which one is the important one?"},
+{skill:'ORDER BY … DESC',title:'Who was last inside?',
+ story:"The key was still safe at dinner, so the thief was probably the LAST elf to go into the Vault. Times use a 24-hour clock, so 23:58 means 11:58 PM.",
+ from:'Frost, Squnoflake Admin',note:"To list the elves from Z to A, I would say:",sample:"SELECT * FROM elves ORDER BY name DESC;",
+ tip:"<b>ORDER BY</b> sorts the rows. <b>DESC</b> puts the biggest or latest first. Without DESC, the smallest or earliest comes first.",
+ starter:"SELECT * FROM badge_swipes WHERE door = 'Vault' ORDER BY swipe_time ____;",hint:"Fill the blank with DESC.",solution:"SELECT * FROM badge_swipes WHERE door = 'Vault' ORDER BY swipe_time DESC;",
+ q:"Whose badge opened the Vault last?",a:['tinsel'],win:"Tinsel's badge at 23:58! Now let's find out more about Tinsel."},
+{skill:'WHERE name =',title:'Check the badge owner',
+ story:"Tinsel's badge opened the Vault late at night. But was Tinsel even at the workshop?",
+ from:'Frost, Squnoflake Admin',note:"To look up one elf, use WHERE on the name column. For Holly:",sample:"SELECT * FROM elves WHERE name = 'Holly';",
+ tip:"You can use <b>WHERE</b> on any column: name, job, workshop and more.",
+ starter:"SELECT * FROM elves WHERE name = '______';",hint:"Fill the blank with Tinsel.",solution:"SELECT * FROM elves WHERE name = 'Tinsel';",
+ q:"Read Tinsel's notes. Tinsel is on ________.",a:['vacation','holiday','avacation'],win:"Tinsel is on vacation! That means someone else used Tinsel's badge."},
+{skill:'LIKE with %',title:'Who talked about the badge?',
+ story:"Whoever borrowed the badge may have talked about it in a message.",
+ from:'Frost, Squnoflake Admin',note:"To find messages that mention cocoa anywhere, I would say:",sample:"SELECT * FROM messages WHERE body LIKE '%cocoa%';",
+ tip:"<b>LIKE</b> searches inside text. <b>%</b> means \"anything can go here,\" so '%cocoa%' finds cocoa at the start, middle or end.",
+ starter:"SELECT * FROM messages WHERE body LIKE '%_____%';",hint:"Fill the blank with badge.",solution:"SELECT * FROM messages WHERE body LIKE '%badge%';",
+ q:"Look at the sender column. Not counting Tinsel, how many different elves wrote about the badge?",a:['3','three'],win:"Three suspects: Jingle, Sprocket and Holly."},
+{skill:'> (greater than)',title:'Who grabbed the badge?',
+ story:"Remember Tinsel's message? The badge was hanging on a hook by the Toy Shop door. Let's see which doors elves opened late at night, after 11 PM.",
+ from:'Frost, Squnoflake Admin',note:"To see every door opened after 8 PM (20:00), I would say:",sample:"SELECT * FROM badge_swipes WHERE swipe_time > '20:00';",
+ tip:"<b>&gt;</b> means \"greater than.\" With times, greater means later, so swipe_time > '23:00' means after 11 PM.",
+ starter:"SELECT * FROM badge_swipes WHERE swipe_time > '_____';",hint:"Fill the blank with 23:00. Then look for the Toy Shop door in your results.",solution:"SELECT * FROM badge_swipes WHERE swipe_time > '23:00';",
+ q:"Which suspect (Jingle, Sprocket or Holly) went to the Toy Shop, where the badge was hanging, just before the Vault opened?",a:['sprocket'],win:"Sprocket went to the Toy Shop at 23:40, and Tinsel's badge opened the Vault 18 minutes later. But where is the key now?"},
+{skill:'Pick your columns',title:'The secret code',
+ story:"Sprocket also packs gifts. Pepper noticed that the cities on Sprocket's gifts look strange. Read the first letter of each city, in shipping order.",
+ from:'Frost, Squnoflake Admin',note:"You don't always need every column. To see only the toys Jingle packed:",sample:"SELECT toy FROM gift_orders WHERE packed_by = 'Jingle';",
+ tip:"In place of <b>*</b>, write the column you want, like <b>SELECT city</b>. You can use WHERE and ORDER BY together.",
+ starter:"SELECT city FROM gift_orders WHERE packed_by = '________' ORDER BY ship_order;",hint:"Fill the blank with Sprocket. Then read the first letter of each city from top to bottom.",solution:"SELECT city FROM gift_orders WHERE packed_by = 'Sprocket' ORDER BY ship_order;",
+ q:"What word do the first letters spell?",a:['blitzen'],win:"BLITZEN, one of Santa's reindeer!"},
+{skill:'Write it yourself',title:'Case closed?',
+ story:"Blitzen lives in the Stables. Let's check Blitzen's record in the reindeer table.",
+ from:'Frost, Squnoflake Admin',note:"You speak Squnoflake now. No sample this time. Write the whole sentence yourself!",sample:"SELECT * FROM ______ WHERE ____ = '______';",
+ tip:"You need three things: the table (<b>reindeer</b>), the column (<b>name</b>) and the value (<b>'Blitzen'</b>).",
+ starter:"",hint:"Try: SELECT * FROM reindeer WHERE name = ...",solution:"SELECT * FROM reindeer WHERE name = 'Blitzen';",
+ q:"Why did Sprocket hide the key? So Santa wouldn't miss his surprise ______.",a:['party','surpriseparty'],win:"Case closed!"}
+];
+const WORDS=[['SELECT','Show me…'],['*','every column'],['FROM','…from this table'],[';','end of the sentence'],['WHERE','only rows that match'],["'text'",'words go in single quotes'],['ORDER BY','sort the rows'],['DESC','biggest or latest first'],['LIKE','search inside text'],['%','anything can go here'],['>','greater than / later than']];
+const WORDS_AT=[4,6,8,8,10,11,11,11];
+const COLORS=['#ff5a5f','#f2b134','#4fc3f7','#7ee081','#ff8fd1','#ffd166','#9b8cff','#ff7a3d'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+let st={cur:0,solved:[],name:'',drafts:{}};
+try{const s=JSON.parse(localStorage.getItem('jingle-leak')||'null');if(s&&Array.isArray(s.solved))st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('jingle-leak',JSON.stringify(st))}catch(e){}};
+let db=null,popAt=-1;
+const maxOpen=()=>Math.min(st.solved.length,STEPS.length-1);
+const allDone=()=>st.solved.length>=STEPS.length;
+
+function lights(){
+  $('lights').innerHTML=STEPS.map((s,i)=>`<button class="bulb${st.solved.includes(i)?' lit':''}${i===st.cur&&!st.showDone?' cur':''}${i===popAt?' pop':''}" style="--c:${COLORS[i]}" data-i="${i}" ${i>maxOpen()?'disabled':''} aria-label="Clue ${i+1}${st.solved.includes(i)?', solved':''}"><i></i><span>${i+1}</span></button>`).join('');
+  popAt=-1;
+}
+function phrases(){
+  const n=st.showDone?WORDS.length:WORDS_AT[Math.max(st.cur,0)];
+  $('phrases').innerHTML=WORDS.slice(0,n).map(w=>`<dt>${esc(w[0])}</dt><dd>${esc(w[1])}</dd>`).join('');
+  $('morewords').textContent=n<WORDS.length?`${WORDS.length-n} more words to unlock`:'';
+}
+function drawers(){
+  const t=db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")[0].values.map(r=>r[0]);
+  $('drawers').innerHTML=t.map(n=>{const cols=db.exec(`PRAGMA table_info(${n})`)[0].values.map(r=>r[1]).join(', ');return `<button class="drawer" data-t="${esc(n)}"><b>${esc(n)}</b><small>${esc(cols)}</small></button>`}).join('');
+}
+const BRIEF=`<div class="brief"><p class="kicker">Case briefing · North Pole Detective Agency</p>
+<h2 id="title">The night before Christmas Eve, something went missing</h2>
+<p class="scene">It's December 23 at Santa's Workshop. The toys are built, the gifts are wrapped, and the sleigh is parked in the Stables, ready to fly. Santa's sleigh key is kept safe in the <b>Vault</b>, a locked room that opens only when an elf swipes a badge.</p>
+<p class="scene">On the morning of December 24, Head Elf Pepper unlocked the Vault and found that the key was gone! Without it, the sleigh can't fly, and Christmas is in trouble.</p>
+<p class="scene">Luckily, everything at the workshop gets saved in a <b>database</b>: every door swipe, message, cocoa break and gift order. A database is like a giant set of filing drawers. Each drawer is called a <b>table</b>, and it's full of rows of information. The clues are hiding in there.</p>
+<p class="scene">There's just one problem. The database only understands <b>Squnoflake</b>, the secret language of the North Pole database admins. (Outside the North Pole, people call it SQL.) To solve the case, you'll have to learn to speak it.</p>
+<h3>Who's who</h3>
+<div class="cast"><div><b>Pepper</b>Head Elf. Pepper discovered the key was missing and called in a detective: you!</div><div><b>Frost</b>Squnoflake admin. Frost will send you a note with a sample sentence for every clue.</div><div><b>12 workshop elves</b>They bake, wrap, paint and feed reindeer. One of them knows where the key is.</div></div>
+<h3>How to play</h3>
+<ol class="how"><li>Read Frost's note and look at the sample Squnoflake sentence.</li><li>Fill in the blank in your box, then press <b>Run</b> to ask the database.</li><li>Read the results like a detective, then type your answer and press <b>Check</b>.</li><li>Stuck? Press <b>Hint</b>. Really stuck? Press <b>Show me</b>.</li></ol>
+<p class="scene">Every correct answer lights up one bulb. Light all 8 bulbs to find the key and save Christmas!</p>
+<p><button class="b go big" id="start" type="button">Start the case</button></p></div>`;
+function render(){
+  lights();phrases();
+  if(!st.started){$('case').innerHTML=BRIEF;return}
+  if(st.showDone&&allDone()){
+    $('case').innerHTML=`<div class="done"><p class="kicker">All 8 clues solved</p><h2>Case closed!</h2><p class="story" style="margin-inline:auto">Sprocket borrowed Tinsel's badge, slipped into the Vault at 23:58 and hid the sleigh key in Blitzen's stall. Sprocket wasn't being sneaky to be mean. The plan was to keep Santa home for his surprise party!</p><div class="badge">Certified Squnoflake Speaker<br>${esc(st.name||'Detective')}</div><p>Show this screen to your teacher.</p><button class="b" id="review" type="button">Review the clues</button></div>`;
+    return;
+  }
+  const i=st.cur,s=STEPS[i],solved=st.solved.includes(i);
+  const draft=st.drafts[i]!=null?st.drafts[i]:s.starter;
+  $('case').innerHTML=`<p class="kicker">Clue ${i+1} of ${STEPS.length} · New Squnoflake: ${esc(s.skill)}</p>
+  <h2 id="title">${esc(s.title)}</h2>
+  <p class="story">${esc(s.story)}</p>
+  <div class="note"><h3>Note from ${esc(s.from)}</h3><p>${esc(s.note)}</p><code class="sample">${esc(s.sample)}</code></div>
+  <div class="tip">${s.tip}</div>
+  <label class="l" for="q">Your Squnoflake ${s.starter?'(fill in the blank, then press Run)':'(write it here)'}</label>
+  <textarea id="q" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(draft)}</textarea>
+  <div class="row"><button class="b go" id="run" type="button">Run ▶</button><button class="b" id="hint" type="button">Hint</button><button class="b" id="show" type="button">Show me</button><button class="b" id="undo" type="button">Start over</button></div>
+  <p class="msg" id="msg"></p><div class="out" id="out"></div>
+  <div class="ans"><label class="l" for="a">${esc(s.q)}</label>
+  <form id="af"><input id="a" autocomplete="off" placeholder="Your answer"><button class="b go" type="submit">Check</button></form>
+  <p class="msg" id="amsg"></p>${solved?winBox(i):''}</div>
+  <p style="margin:22px 0 0"><button class="b" id="brief" type="button">Read the case briefing again</button></p>`;
+}
+function peek(t){
+  const r=db.exec('SELECT * FROM '+t)[0];
+  const p=$('peek');
+  p.innerHTML=`<p class="msg" style="margin:14px 0 6px">Inside the <b class="mono">${esc(t)}</b> drawer (${r.values.length} rows). Squnoflake: <code>SELECT * FROM ${esc(t)};</code></p><div class="out"><table><thead><tr>${r.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.values.map(v=>`<tr>${v.map(x=>`<td${typeof x==='number'?' class="n"':''}>${x===null?'':esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p><button class="b" id="peekx" type="button">Close drawer</button></p>`;
+  for(const d of document.querySelectorAll('.drawer'))d.setAttribute('aria-pressed',d.dataset.t===t);
+  p.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function winBox(i){
+  const last=i===STEPS.length-1;
+  return `<div class="win">${esc(STEPS[i].win)}<br><button class="b" id="next" type="button">${last?'See the solution':'Next clue →'}</button></div>`;
+}
+function run(){
+  const q=$('q').value.trim(),m=$('msg'),o=$('out');
+  m.className='msg';o.innerHTML='';
+  if(!q){m.textContent='Type some Squnoflake first.';return}
+  if(/__/.test(q)){m.className='msg bad';m.textContent='Fill in the blank ____ first.';return}
+  if(!/^\s*(select|pragma|with)\b/i.test(q)){m.className='msg bad';m.textContent='Detectives only ask questions here. Start with SELECT.';return}
+  try{
+    const r=db.exec(q);
+    if(!r.length||!r[r.length-1].values.length){m.textContent='No rows found. Check spelling and capital letters inside the quotes.';return}
+    const {columns,values}=r[r.length-1];
+    m.textContent=`${values.length} row${values.length===1?'':'s'} found.`;
+    o.innerHTML=`<table><thead><tr>${columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${values.slice(0,200).map(v=>`<tr>${v.map(x=>`<td${typeof x==='number'?' class="n"':''}>${x===null?'':esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }catch(e){
+    m.className='msg bad';
+    const t=String(e.message||e);
+    let h='';
+    if(/no such table/i.test(t))h=' Check the table name in the Database drawers.';
+    else if(/no such column/i.test(t))h=' Check the column name. Did you forget the quotes around a word?';
+    else if(/incomplete|syntax/i.test(t))h=' Check your quotes and the semicolon.';
+    m.textContent='The database is confused.'+h+' ('+t+')';
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const i=st.cur;
+  if(b.id==='run')run();
+  else if(b.id==='start'){st.started=true;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+  else if(b.id==='brief'){st.started=false;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+  else if(b.id==='hint'){$('msg').className='msg';$('msg').textContent='Hint: '+STEPS[i].hint}
+  else if(b.id==='show'){$('q').value=STEPS[i].solution;st.drafts[i]=STEPS[i].solution;save();run()}
+  else if(b.id==='undo'){$('q').value=STEPS[i].starter;delete st.drafts[i];save();$('out').innerHTML='';$('msg').textContent=''}
+  else if(b.id==='next'){if(i===STEPS.length-1){st.showDone=true}else{st.cur=i+1}save();render();window.scrollTo({top:0,behavior:'smooth'})}
+  else if(b.id==='review'){st.showDone=false;st.cur=0;save();render()}
+  else if(b.id==='reset'){st={cur:0,solved:[],name:st.name,drafts:{}};save();render()}
+  else if(b.classList.contains('bulb')){st.cur=+b.dataset.i;st.showDone=false;save();render()}
+  else if(b.id==='peekx'){$('peek').innerHTML=''}
+  else if(b.classList.contains('drawer')){peek(b.dataset.t)}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='af')return;e.preventDefault();
+  const i=st.cur,v=norm($('a').value),am=$('amsg');
+  if(!v){am.className='msg bad';am.textContent='Type an answer first.';return}
+  if(STEPS[i].a.includes(v)){
+    if(!st.solved.includes(i)){st.solved.push(i);popAt=i}
+    save();render();$('a')&&($('a').value='');
+  }else{am.className='msg bad';am.textContent='Not quite. Look at your results again. You can also press Hint.'}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){st.drafts[st.cur]=e.target.value;save()}
+  if(e.target.id==='who'){st.name=e.target.value;save()}
+});
+document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}});
+$('who').value=st.name||'';
+$('key').innerHTML=STEPS.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.solution)}</td><td>${esc(s.a[0])}</td></tr>`).join('');
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let k=0,p=c;while(p=p.previousElementSibling)k+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[k]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+const SRC=['https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-asm.js','https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js','https://unpkg.com/sql.js@1.10.3/dist/sql-asm.js'];
+const loadLib=k=>new Promise((res,rej)=>{if(window.initSqlJs)return res();if(k>=SRC.length)return rej(new Error('load'));const sc=document.createElement('script');sc.src=SRC[k];sc.onload=()=>window.initSqlJs?res():loadLib(k+1).then(res,rej);sc.onerror=()=>loadLib(k+1).then(res,rej);document.head.appendChild(sc)});
+loadLib(0).then(()=>initSqlJs()).then(SQL=>{
+  db=new SQL.Database();db.run(DATA);
+  if(st.cur>maxOpen())st.cur=maxOpen();
+  drawers();render();
+}).catch(()=>{$('loading').textContent='The database could not load. Check the internet connection and refresh the page.'});
+lights();phrases();
+}
+</script>
+</body>
+</html>
