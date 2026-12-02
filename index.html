@@ -134,6 +134,18 @@ ol.how{margin:0 0 20px;padding-left:1.3em}ol.how li{margin:6px 0}
 </main>
 </div>
 
+<footer class="band">
+  <div class="card">
+    <details>
+      <summary>Teacher notes and answer key</summary>
+      <p>Students don't need an account or any installs. Everything runs in the browser, and progress is saved on each device. There are 8 clues, which take about 25–40 minutes for first-timers. Each clue has a sample query (the admin's note), a fill-in-the-blank, a hint and a "Show me" button. Clue 8 asks students to write the query themselves.</p>
+      <div style="overflow-x:auto"><table class="key stack"><thead><tr><th>#</th><th>Query</th><th>Answer</th></tr></thead><tbody id="key"></tbody></table></div>
+      <p>Solution: Sprocket borrowed Tinsel's badge from the hook, went into the Vault at 23:58, and hid the key in Blitzen's stall. Sprocket did it so Santa wouldn't leave before his surprise party. Red herrings: Jingle and Holly both mentioned the badge, but neither went near the Toy Shop that night. Extra exploration for fast finishers: the cocoa_log table shows Jingle and Holly were on cocoa breaks at 23:58.</p>
+      <p><button class="b" id="reset" type="button">Restart the whole case on this device</button></p>
+    </details>
+  </div>
+</footer>
+
 <script>
 {
 const DATA=`CREATE TABLE elves (id INTEGER, name TEXT, workshop TEXT, job TEXT, notes TEXT);
@@ -399,6 +411,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}});
 $('who').value=st.name||'';
+$('key').innerHTML=STEPS.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.solution)}</td><td>${esc(s.a[0])}</td></tr>`).join('');
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let k=0,p=c;while(p=p.previousElementSibling)k+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[k]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 const SRC=['https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-asm.js','https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js','https://unpkg.com/sql.js@1.10.3/dist/sql-asm.js'];
 const loadLib=k=>new Promise((res,rej)=>{if(window.initSqlJs)return res();if(k>=SRC.length)return rej(new Error('load'));const sc=document.createElement('script');sc.src=SRC[k];sc.onload=()=>window.initSqlJs?res():loadLib(k+1).then(res,rej);sc.onerror=()=>loadLib(k+1).then(res,rej);document.head.appendChild(sc)});
